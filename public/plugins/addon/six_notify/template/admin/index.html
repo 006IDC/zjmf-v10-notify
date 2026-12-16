@@ -1,0 +1,282 @@
+<div id="content" class="six-notify" v-cloak>
+  <com-config>
+    <t-card class="list-card-container">
+      <t-tabs v-model="tab" @change="changeTab">
+        <t-tab-panel value="channels" label="通知渠道">
+          <div class="common-header top">
+            <t-button v-if="canManage" @click="openChannel()">添加渠道</t-button>
+          </div>
+          <t-table
+            row-key="id"
+            :data="channels"
+            :columns="channelColumns"
+            :loading="loading"
+            size="medium"
+            hover
+          >
+            <template #kind="{row}">{{kindLabel(row.kind)}}</template
+            ><template #enabled="{row}"
+              ><t-tag :theme="row.enabled ? 'success' : 'default'" variant="light"
+                >{{row.enabled ? '启用' : '停用'}}</t-tag
+              ></template
+            >
+            <template #op="{row}"
+              ><t-button v-if="canManage" theme="default" variant="text" @click="openChannel(row)"
+                >编辑</t-button
+              ><t-button
+                v-if="canManage"
+                :disabled="!row.enabled"
+                theme="default"
+                variant="text"
+                @click="testChannel(row)"
+                >测试</t-button
+              ><t-button v-if="canManage" theme="danger" variant="text" @click="confirmRemove(row)"
+                >删除</t-button
+              ></template
+            >
+          </t-table>
+        </t-tab-panel>
+        <t-tab-panel value="rules" label="通知规则">
+          <p style="margin: 12px 0; color: var(--td-text-color-secondary)">工单规则可以提前设置。V10 发出对应通知并带有工单号时才会推送。</p>
+          <t-table
+            row-key="key"
+            :data="events"
+            :columns="ruleColumns"
+            :loading="loading"
+            size="medium"
+            hover
+          >
+            <template #targets="{row}"
+              ><t-checkbox-group
+                v-if="row.available"
+                v-model="row.channel_ids"
+                :disabled="!canManage || !row.available || row.pending"
+                @change="saveRule(row)"
+                ><t-checkbox
+                  v-for="item in channels"
+                  :key="item.id"
+                  :value="item.id"
+                  :disabled="!item.enabled && !row.channel_ids.includes(item.id)"
+                  >{{item.name}}{{item.enabled ? '' : '（停用）'}}</t-checkbox
+                ></t-checkbox-group
+              ><span v-if="!channels.length && row.available">请先添加渠道</span
+              ><span v-if="!row.available">当前未提供此事件</span></template
+            >
+          </t-table>
+        </t-tab-panel>
+        <t-tab-panel value="templates" label="消息模板">
+          <t-table
+            row-key="key"
+            :data="events"
+            :columns="templateColumns"
+            :loading="loading"
+            size="medium"
+            hover
+          >
+            <template #op="{row}"
+              ><t-button
+                v-if="canManage && row.available"
+                theme="default"
+                variant="text"
+                @click="openTemplate(row)"
+                >编辑与预览</t-button
+              ></template
+            >
+          </t-table>
+        </t-tab-panel>
+        <t-tab-panel value="logs" label="发送记录" :disabled="!canLogs">
+          <div class="common-header top">
+            <div class="flex" style="flex-wrap: wrap; gap: 8px">
+              <t-select
+                v-model="filters.event"
+                style="width: 200px"
+                placeholder="通知事件"
+                clearable
+                @change="searchLogs"
+                ><t-option
+                  v-for="item in events"
+                  :key="item.key"
+                  :value="item.key"
+                  :label="item.label"
+                ></t-option></t-select
+              ><t-select
+                v-model="filters.channel_id"
+                style="width: 180px"
+                placeholder="通知渠道"
+                clearable
+                @change="searchLogs"
+                ><t-option
+                  v-for="item in channels"
+                  :key="item.id"
+                  :value="item.id"
+                  :label="item.name"
+                ></t-option></t-select
+              ><t-select
+                v-model="filters.status"
+                style="width: 160px"
+                placeholder="发送状态"
+                clearable
+                @change="searchLogs"
+                ><t-option
+                  v-for="item in statuses"
+                  :key="item.value"
+                  :value="item.value"
+                  :label="item.label"
+                ></t-option></t-select
+              ><t-button @click="searchLogs">查询</t-button>
+              <t-button theme="default" @click="resetLogs">重置</t-button>
+            </div>
+          </div>
+          <t-table
+            row-key="id"
+            :data="logs"
+            :columns="logColumns"
+            :loading="logsLoading"
+            size="medium"
+            hover
+          >
+            <template #status="{row}"
+              ><t-tag :theme="statusTheme(row.status)" variant="light"
+                >{{statusLabel(row.status)}}</t-tag
+              ></template
+            ><template #time="{row}">{{formatTime(row.create_time)}}</template
+            ><template #op="{row}"
+              ><t-button variant="text" theme="primary" @click="detail=row;detailVisible=true"
+                >详情</t-button
+              ><t-button
+                v-if="canRetry && row.can_retry"
+                theme="default"
+                variant="text"
+                :disabled="retryBusy" @click="retryTarget=row"
+                >重发</t-button
+              ></template
+            >
+          </t-table>
+          <div class="bottom-box">
+            <com-pagination
+              v-if="logCount"
+              :total="logCount"
+              :page="filters.page"
+              :limit="filters.limit"
+              @page-change="pageLogs"
+            ></com-pagination>
+          </div>
+        </t-tab-panel>
+      </t-tabs>
+    </t-card>
+    <t-dialog
+      :visible.sync="channelVisible"
+      :header="channelForm.id ? '编辑通知渠道' : '添加通知渠道'"
+      width="620px"
+      placement="center"
+      @close="closeChannel"
+    >
+      <t-form label-width="120px" @submit="saveChannel"
+        ><t-form-item label="名称"
+          ><t-input
+            v-model.trim="channelForm.name"
+            :maxlength="60"
+            placeholder="例如运维群"
+          ></t-input></t-form-item
+        ><t-form-item label="类型"
+          ><t-select v-model="channelForm.kind" :disabled="!!channelForm.id"
+            ><t-option
+              v-for="item in kinds"
+              :key="item.value"
+              :value="item.value"
+              :label="item.label"
+            ></t-option></t-select></t-form-item
+        ><t-form-item v-if="channelForm.kind === 'dingtalk'" label="接入方式"
+          ><t-radio-group v-model="dingtalkMode" :disabled="!!channelForm.id"
+            ><t-radio value="app">应用机器人</t-radio
+            ><t-radio value="legacy">旧版群 Webhook</t-radio></t-radio-group
+          ></t-form-item
+        >
+        <t-form-item v-for="field in channelFields" :key="field.name" :label="field.label"
+          ><t-input
+            v-model.trim="channelForm.config[field.name]"
+            :type="field.secret ? 'password' : 'text'"
+            :placeholder="channelForm.id ? '留空则保持原配置' : field.label"
+            autocomplete="off"
+          ></t-input
+        ></t-form-item>
+        <t-form-item v-if="channelForm.id && configuredFields.length" label="已配置"
+          ><span>{{configuredLabels}}。留空沿用原配置。</span></t-form-item
+        ><t-form-item label="状态"><t-switch v-model="channelForm.enabled"></t-switch></t-form-item>
+      </t-form>
+      <template slot="footer">
+        <t-button theme="primary" :loading="saving" @click="saveChannel">保存</t-button>
+        <t-button theme="default" @click="closeChannel">取消</t-button>
+      </template>
+    </t-dialog>
+    <t-dialog
+      :visible.sync="templateVisible"
+      :header="templateEvent.label + '消息模板'"
+      width="680px"
+      placement="center"
+    >
+      <t-form label-width="100px"
+        ><t-form-item label="可用变量"
+          ><div class="flex" style="gap: 6px; flex-wrap: wrap">
+            <span v-for="(sample,key) in templateEvent.variables" :key="key"
+              ><t-button size="small" theme="default" variant="outline" @click="insertVariable(key)"
+                >{{variableNames[key] || key}} {{'{' + key + '}'}}</t-button
+              >
+            </span>
+          </div></t-form-item
+        ><t-form-item label="通知内容" :tips="/\{(ticket_title|client_name)\}/.test(templateText) ? '含客户填写的信息，请确认接收群的可见范围。' : ''"
+          ><t-textarea
+            v-model="templateText"
+            :autosize="{minRows:5,maxRows:12}"
+            :maxlength="2000"
+          ></t-textarea></t-form-item
+        ><t-form-item label="预览">
+          <pre style="white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto">
+{{templatePreview}}</pre
+          ></t-form-item
+        ><t-form-item label="测试渠道" v-if="canManage"
+          ><t-select v-model="templateTestChannel" clearable placeholder="选择已启用渠道"
+            ><t-option
+              v-for="item in enabledChannels"
+              :key="item.id"
+              :value="item.id"
+              :label="item.name"
+            ></t-option></t-select></t-form-item
+      ></t-form>
+      <template slot="footer"
+        ><t-button
+          v-if="canManage && templateTestChannel"
+          theme="default"
+          :loading="saving"
+          @click="testTemplate"
+          >发送测试</t-button
+        ><t-button v-if="canManage" :loading="saving" @click="saveTemplate">保存</t-button
+        ><t-button v-if="canManage" theme="default" @click="templateText=templateEvent.default_template"
+          >恢复默认</t-button
+        ><t-button theme="default" @click="templateVisible=false">关闭</t-button></template
+      >
+    </t-dialog>
+    <t-dialog header="发送详情" placement="center" :visible.sync="detailVisible" :footer="false">
+      <t-form label-width="100px">
+        <t-form-item label="通知事件">{{detail.label}}</t-form-item>
+        <t-form-item label="接收渠道">{{detail.channel_name}}</t-form-item>
+        <t-form-item label="投递编号">{{detail.uuid}}</t-form-item>
+        <t-form-item label="提交时间">{{formatTime(detail.create_time)}}</t-form-item>
+        <t-form-item label="最后更新">{{formatTime(detail.last_time)}}</t-form-item>
+        <t-form-item label="处理结果">{{detail.message}}</t-form-item>
+      </t-form>
+    </t-dialog>
+    <t-dialog theme="danger" header="确认删除通知渠道" :visible.sync="removeVisible"
+      ><p>删除后，该渠道不再接收新通知。已有发送记录仍可查询。</p>
+      <template slot="footer"
+        ><t-button theme="danger" :loading="saving" @click="removeChannel">删除</t-button
+        ><t-button theme="default" @click="removeVisible=false">取消</t-button></template
+      ></t-dialog
+    >
+    <t-dialog :visible="!!retryTarget" header="确认重新投递" theme="warning"
+      :close-on-overlay-click="false" @close="retryTarget=null" @cancel="retryTarget=null" @confirm="retry">
+      <p v-if="retryTarget">将「{{retryTarget.label}}」重新发送到「{{retryTarget.channel_name}}」。请先确认接收端未收到该消息，避免重复通知。</p>
+    </t-dialog>
+  </com-config>
+</div>
+<script src="/plugins/addon/six_notify/template/admin/js/six_notify.js"></script>

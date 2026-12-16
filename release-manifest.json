@@ -1,0 +1,103 @@
+{
+  "component": "SixNotify",
+  "version": "1.1.1",
+  "schema_version": 1,
+  "base_commit": "54337cb54c1469273f1e6f2c887c1dddd813e56a",
+  "variants": {
+    "upgrade": {
+      "root": "public/plugins",
+      "entries": {
+        "addon/six_notify/SixNotify.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/SixNotify.php",
+          "mode": "0644",
+          "sha256": "7f679ee7f03d86ff22fe4402856b9d8bcae5385fb3f15c1b36b7d5dd1b0f45c4"
+        },
+        "addon/six_notify/auth.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/auth.php",
+          "mode": "0644",
+          "sha256": "cd3d3774e4d632c26203879b081b79914326f880a79d8fdb1065d189ea92cf0c"
+        },
+        "addon/six_notify/config.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/config.php",
+          "mode": "0644",
+          "sha256": "010f5766f57de793fcd4ba7bac708fba15c443730bf9b6e8e92084bd021ea2a0"
+        },
+        "addon/six_notify/controller/AdminController.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/controller/AdminController.php",
+          "mode": "0644",
+          "sha256": "5c28213abf6282f20ebce9b6aa69a0bc39a0f92b2c263a450558ee749fbc27c6"
+        },
+        "addon/six_notify/lang/zh-cn.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/lang/zh-cn.php",
+          "mode": "0644",
+          "sha256": "b834219f45d32f10f20809173425f9b293836d3c37e273b93a434ac7d8d935f3"
+        },
+        "addon/six_notify/logic/Delivery.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/logic/Delivery.php",
+          "mode": "0644",
+          "sha256": "7d2bcb1d91408b94efc7fe1a10ece7d61e992dabb054cdb8deaf9b31ba6e99c5"
+        },
+        "addon/six_notify/logic/Events.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/logic/Events.php",
+          "mode": "0644",
+          "sha256": "d75ba7b46834f6464347049ad1022281b041d96035a27311f3dbffe001125eb7"
+        },
+        "addon/six_notify/logic/Schema.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/logic/Schema.php",
+          "mode": "0644",
+          "sha256": "56547cc49d0651f2b0d841ebd13575acd3ddfe7f27f40a61919d0b2e1779342e"
+        },
+        "addon/six_notify/logic/Transport.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/logic/Transport.php",
+          "mode": "0644",
+          "sha256": "3110ce8311486d64804494de2dc2db1e763e04ec5fcf7e117175dd5903ad4cfd"
+        },
+        "addon/six_notify/logic/Vault.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/logic/Vault.php",
+          "mode": "0644",
+          "sha256": "aa4ebf7dc8b274d8cf01ad5fd8f1f1a884a1a6dcd4ce57e900e8ddc92b5e0a66"
+        },
+        "addon/six_notify/route.php": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/route.php",
+          "mode": "0644",
+          "sha256": "e21c696fc992e799df5f94e35235b4cacfc647812ae4b9a926b2af067e1adc1a"
+        },
+        "addon/six_notify/template/admin/index.html": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/template/admin/index.html",
+          "mode": "0644",
+          "sha256": "c78aae1be35ff02d095e3b4262540c61aac6d8bd93ce6e42d7a8b1451958a7cd"
+        },
+        "addon/six_notify/template/admin/js/six_notify.js": {
+          "source": "overlay",
+          "source_path": "public/plugins/addon/six_notify/template/admin/js/six_notify.js",
+          "mode": "0644",
+          "sha256": "af869be5320f1fcc96fba196d7340b892005d1d8c8d48e39b0656f7d364289dd"
+        }
+      },
+      "zip": {
+        "timestamp": [
+          2026,
+          12,
+          16,
+          2,
+          40,
+          0
+        ],
+        "compression": "store",
+        "level": 0
+      }
+    }
+  }
+}
