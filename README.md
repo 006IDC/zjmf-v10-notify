@@ -4,7 +4,7 @@
 
 适用于智简魔方业务系统 V10 10.7.5。新装默认不发送，需配置计划任务和可用的接收端。卸载会清空本插件数据，请先备份。
 
-[GitHub 安装包 1.1.1](https://github.com/006IDC/zjmf-v10-notify/releases/download/v1.1.1/six_notify-1.1.1.zip) · [提交问题](https://github.com/006IDC/zjmf-v10-notify/issues/new) · [零零陆云计算](https://www.006idc.cn/)
+**[智简魔方应用市场（审核通过后可下载）](https://my.idcsmart.com/shop/shop_detail.html?id=2825)** · [GitHub 安装包 1.1.1](https://github.com/006IDC/zjmf-v10-notify/releases/download/v1.1.1/six_notify-1.1.1.zip) · [提交问题](https://github.com/006IDC/zjmf-v10-notify/issues/new) · [零零陆云计算](https://www.006idc.cn/)
 
 ## 产品介绍
 
