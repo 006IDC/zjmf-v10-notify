@@ -59,7 +59,7 @@
           "source": "overlay",
           "source_path": "public/plugins/addon/six_notify/logic/Transport.php",
           "mode": "0644",
-          "sha256": "3110ce8311486d64804494de2dc2db1e763e04ec5fcf7e117175dd5903ad4cfd"
+          "sha256": "0673f01da2b2773e5f079b45462cff48231125bd5d82f5cc90a2e9bf98a29b1f"
         },
         "addon/six_notify/logic/Vault.php": {
           "source": "overlay",

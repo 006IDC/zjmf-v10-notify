@@ -40,3 +40,14 @@ check(json_decode($body,true)===['chat_id'=>$bot['chat_id'],'text'=>"测试\n余
 check(Transport::interpret('telegram',200,'{"ok":false,"error_code":403}')['status']==='failed','telegram blocked');
 check(Transport::interpret('telegram',429,'{"ok":false,"error_code":429}')['status']==='retry','telegram limit');
 echo "transport offline cases passed\n";
+foreach (['wecom','feishu','dingtalk','telegram','dingtalk_app'] as $kind) {
+    foreach (['{}','[]','{"errcode":null,"code":null,"ok":null,"processQueryKey":""}'] as $body) {
+        check(Transport::interpret($kind,200,$body)['status']==='unknown',$kind.' missing receipt must not enable resend');
+    }
+}
+check(Transport::interpret('wecom',200,'{"code":0}')['status']==='unknown','unexpected platform response');
+check(Transport::interpret('dingtalk',200,'{"errcode":false}')['status']==='unknown','invalid status type');
+check(Transport::interpret('telegram',200,'{"ok":false,"error_code":429}')['status']==='retry','explicit rate limit');
+check(Transport::interpret('feishu',200,'{"code":0}')['status']==='sent','feishu accepted');
+check(Transport::interpret('dingtalk',200,'{"errcode":0}')['status']==='sent','ding accepted');
+echo "incomplete receipt guard passed\n";
