@@ -1,3 +1,21 @@
+<style>
+@media (max-width: 720px) {
+  .six-notify#content, .six-notify .list-card-container, .six-notify .t-tabs,
+  .six-notify .t-tabs__content, .six-notify .t-tab-panel, .six-notify .t-card__body {
+    min-width: 0; max-width: 100%; box-sizing: border-box;
+  }
+  .six-notify#content { width: 100%; }
+  .six-notify .t-card__body { padding: 12px; }
+  .six-notify .t-tabs__nav, .six-notify .t-table, .six-notify .t-table__content,
+  .six-notify .bottom-box, .six-notify .t-tabs__content {
+    max-width: 100%; overflow-x: auto;
+  }
+  .six-notify .common-header, .six-notify .t-space { flex-wrap: wrap; gap: 8px; max-width: 100%; }
+  body:has(.six-notify) .t-dialog { max-width: calc(100vw - 24px); box-sizing: border-box; padding: 16px; }
+  body:has(.six-notify) .t-dialog__body { max-width: 100%; overflow-x: auto; overflow-wrap: anywhere; }
+  body:has(.six-notify) .t-dialog__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+}
+</style>
 <div id="content" class="six-notify" v-cloak>
   <com-config>
     <t-card class="list-card-container">
@@ -279,4 +297,4 @@
     </t-dialog>
   </com-config>
 </div>
-<script src="/plugins/addon/six_notify/template/admin/js/six_notify.js"></script>
+<script src="/plugins/addon/six_notify/template/admin/js/six_notify.js?v=1.1.2"></script>

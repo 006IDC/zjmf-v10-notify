@@ -171,7 +171,7 @@
         openChannel(row) {
           const source = row || { id: 0, name: '', kind: 'wecom', enabled: 1 };
           this.channelForm = {
-            id: source.id || 0,
+            id: source.id || 0, edit_version: source.edit_version,
             name: source.name || '',
             kind: source.kind || 'wecom',
             enabled: !!source.enabled,
@@ -207,7 +207,7 @@
           this.saving = true;
           try {
             await this.request('channel', {
-              id: form.id,
+              id: form.id, edit_version: form.edit_version,
               name: form.name,
               kind: form.kind,
               enabled: form.enabled ? 1 : 0,
@@ -231,7 +231,7 @@
           if (!this.canManage || !this.removeTarget) return;
           this.saving = true;
           try {
-            await this.request('remove', { id: this.removeTarget.id });
+            await this.request('remove', { id: this.removeTarget.id, edit_version: this.removeTarget.edit_version });
             this.removeVisible = false;
             this.removeTarget = null;
             this.$message.success('删除成功');
@@ -256,7 +256,8 @@
           if (!this.canManage || !row.available || row.pending) return;
           this.$set(row, 'pending', true);
           try {
-            await this.request('rule', { event: row.key, channel_ids: row.channel_ids || [] });
+            const saved = await this.request('rule', { event: row.key, channel_ids: row.channel_ids || [], edit_version: row.channels_version });
+            row.channels_version = saved.edit_version;
             this.$message.success('规则已保存');
           } catch (error) {
             this.showError(error);
@@ -279,6 +280,7 @@
           this.saving = true;
           try {
             await this.request('template', {
+              edit_version: this.templateEvent.template_version,
               event: this.templateEvent.key,
               template: this.templateText,
             });

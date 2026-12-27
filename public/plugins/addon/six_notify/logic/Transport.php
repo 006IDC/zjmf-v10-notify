@@ -117,12 +117,21 @@ final class Transport
         if ($kind === 'dingtalk_app') {
             $j = json_decode($body, true);
             if (!is_array($j)) return ['status'=>'unknown','message'=>'接收结果无法确认'];
-            return isset($j['processQueryKey']) ? ['status'=>'sent','message'=>'平台已接受'] : ['status'=>'unknown','message'=>'接收结果无法确认'];
+            return is_string($j['processQueryKey'] ?? null) && trim($j['processQueryKey']) !== '' ? ['status'=>'sent','message'=>'平台已接受'] : ['status'=>'unknown','message'=>'接收结果无法确认'];
         }
         $json = json_decode($body, true);
-        if (!is_array($json)) return ['status'=>'unknown','message'=>'接收结果无法确认'];
-        $ok = $kind === 'telegram' ? ($json['ok'] ?? false) === true : (($json['errcode'] ?? $json['code'] ?? null) === 0);
-        $code=$json['errcode']??$json['code']??$json['error_code']??null;
+        // An incomplete acknowledgement cannot safely be offered for manual replay.
+        $unknown = ['status'=>'unknown','message'=>'接收结果无法确认'];
+        if (!is_array($json)) return $unknown;
+        if ($kind === 'telegram') {
+            if (!is_bool($json['ok'] ?? null)) return $unknown;
+            $ok = $json['ok'];
+            $code = $json['error_code'] ?? null;
+        } else {
+            $code = $json[$kind === 'feishu' ? 'code' : 'errcode'] ?? null;
+            if (!is_int($code)) return $unknown;
+            $ok = $code === 0;
+        }
         if (!$ok && in_array((string)$code,['45009','9499','429','130101'],true)) {
             return ['status'=>'retry','message'=>'平台限流，稍后重试'];
         }
