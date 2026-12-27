@@ -26,19 +26,48 @@ class AdminController extends PluginAdminBaseController
         }
     }
 
+    // Editing a name must detect stale forms without invalidating queued messages.
+    private static function editVersion(array $row): string
+    {
+        return hash('sha256',json_encode([(int)$row['id'],$row['name'],(int)$row['revision']],JSON_THROW_ON_ERROR));
+    }
+
+    private static function checkChannel(array $p): array
+    {
+        $row=Db::name(self::CHANNEL)->where('id',(int)($p['id']??0))->lock(true)->find();
+        if (!$row || ($p['edit_version']??null)!==self::editVersion($row)) {
+            throw new InvalidArgumentException('渠道已更新，请刷新页面核对后再操作');
+        }
+        return $row;
+    }
+
+    private static function updateRule(string $event,string $field,string $value,array $p): array
+    {
+        return Db::transaction(static function () use ($event,$field,$value,$p) {
+            $row=Db::name(self::RULE)->where('event',$event)->lock(true)->find();
+            if (!$row || ($p['edit_version']??null)!==hash('sha256',$row[$field])) {
+                throw new InvalidArgumentException('通知设置已变化，请刷新页面核对后再保存');
+            }
+            Db::name(self::RULE)->where('event',$event)->update([$field=>$value]);
+            return ['edit_version'=>hash('sha256',$value)];
+        });
+    }
+
     public function setup()
     {
         return $this->respond(static function () {
             $channels=[];
             foreach (Db::name(self::CHANNEL)->order('id','asc')->select() as $row) {
                 $channels[]=['id'=>(int)$row['id'],'name'=>$row['name'],'enabled'=>(int)$row['enabled'],
-                    'kind'=>$row['kind'],'fields'=>array_keys(\addon\six_notify\logic\Vault::open($row['config']))];
+                    'kind'=>$row['kind'],'edit_version'=>self::editVersion($row),'fields'=>array_keys(\addon\six_notify\logic\Vault::open($row['config']))];
             }
             $rules=Db::name(self::RULE)->column('*','event');
             $events=[];
             foreach (\addon\six_notify\logic\Events::DEFINITIONS as $key=>$definition) {
                 $event=\addon\six_notify\logic\Events::describe($key);
                 $events[]=$event+['available'=>\addon\six_notify\logic\Events::available($key),
+                    'channels_version'=>hash('sha256',$rules[$key]['channel_ids']??'[]'),
+                    'template_version'=>hash('sha256',$rules[$key]['template']??''),
                     'channel_ids'=>json_decode($rules[$key]['channel_ids']??'[]',true),
                     'template'=>($rules[$key]['template']??'')?:$event['default_template']];
             }
@@ -69,23 +98,25 @@ class AdminController extends PluginAdminBaseController
             if (Db::name(self::CHANNEL)->where('name',$name)->where('id','<>',$id)->find()) {
                 throw new InvalidArgumentException('渠道名称已存在');
             }
-            $old=$id?Db::name(self::CHANNEL)->find($id):null;
-            if ($id && (!$old || $old['kind']!==$kind)) throw new InvalidArgumentException('请重新选择渠道');
-            $before=$old?\addon\six_notify\logic\Vault::open($old['config']):[];
-            if ($kind==='dingtalk' && ((isset($cfg['url']) && !isset($before['url'])) ||
-                (isset($cfg['app_key']) && isset($before['url'])))) $before=[];
-            $merged=array_replace($before,$cfg);
-            \addon\six_notify\logic\Transport::validate($kind,$merged);
-            $record=compact('name','kind','enabled')+['config'=>\addon\six_notify\logic\Vault::seal($merged)];
-            if (!$id) return ['id'=>(int)Db::name(self::CHANNEL)->insertGetId($record)];
-            // Renaming a target does not invalidate pending work. Changing credentials or
-            // disabling a channel must never redirect a queued message.
-            $record['revision']=$old['revision']+(int)($merged!==$before || (int)$enabled!==(int)$old['enabled']);
-            if (!$cfg && $name===$old['name'] && $record['revision']===(int)$old['revision']) return compact('id');
-            if (!Db::name(self::CHANNEL)->where('id',$id)->where('revision',$old['revision'])->update($record)) {
-                throw new InvalidArgumentException('渠道已更新，请刷新后重试');
-            }
-            return compact('id');
+            return Db::transaction(static function () use ($id,$p,$name,$kind,$enabled,$cfg) {
+                $old=$id?self::checkChannel($p):null;
+                if ($id && (!$old || $old['kind']!==$kind)) throw new InvalidArgumentException('请重新选择渠道');
+                $before=$old?\addon\six_notify\logic\Vault::open($old['config']):[];
+                if ($kind==='dingtalk' && ((isset($cfg['url']) && !isset($before['url'])) ||
+                    (isset($cfg['app_key']) && isset($before['url'])))) $before=[];
+                $merged=array_replace($before,$cfg);
+                \addon\six_notify\logic\Transport::validate($kind,$merged);
+                $record=compact('name','kind','enabled')+['config'=>\addon\six_notify\logic\Vault::seal($merged)];
+                if (!$id) return ['id'=>(int)Db::name(self::CHANNEL)->insertGetId($record)];
+                // Renaming a target does not invalidate pending work. Changing credentials or
+                // disabling a channel must never redirect a queued message.
+                $record['revision']=$old['revision']+(int)($merged!==$before || (int)$enabled!==(int)$old['enabled']);
+                if (!$cfg && $name===$old['name'] && $record['revision']===(int)$old['revision']) return compact('id');
+                if (!Db::name(self::CHANNEL)->where('id',$id)->where('revision',$old['revision'])->update($record)) {
+                    throw new InvalidArgumentException('渠道已更新，请刷新后重试');
+                }
+                return compact('id');
+            });
         });
     }
 
@@ -93,7 +124,8 @@ class AdminController extends PluginAdminBaseController
     {
         return $this->respond(static function ($p) {
             $id=(int)($p['id']??0);
-            Db::transaction(static function () use ($id) {
+            Db::transaction(static function () use ($id,$p) {
+                self::checkChannel($p);
                 if (!Db::name(self::CHANNEL)->where('id',$id)->delete()) throw new InvalidArgumentException('渠道不存在');
                 foreach (Db::name(self::RULE)->lock(true)->select() as $row) {
                     $ids=json_decode($row['channel_ids'],true);
@@ -114,7 +146,7 @@ class AdminController extends PluginAdminBaseController
             if ($ids && Db::name(self::CHANNEL)->whereIn('id',$ids)->count()!==count($ids)) {
                 throw new InvalidArgumentException('接收渠道不存在，请刷新后重试');
             }
-            Db::name(self::RULE)->where('event',$event)->update(['channel_ids'=>json_encode($ids)]);
+            return self::updateRule($event,'channel_ids',json_encode($ids),$p);
         });
     }
 
@@ -124,7 +156,7 @@ class AdminController extends PluginAdminBaseController
             $event=\addon\six_notify\logic\Events::describe($p['event']??'');
             $template=trim($p['template']??'');
             \addon\six_notify\logic\Events::render($template,$event['variables']);
-            Db::name(self::RULE)->where('event',$event['key'])->update(['template'=>$template]);
+            return self::updateRule($event['key'],'template',$template,$p);
         });
     }
 

@@ -5,7 +5,7 @@ namespace addon\six_notify;
 class SixNotify extends \app\common\lib\Plugin
 {
     public $info=[
-        'name'=>'SixNotify','title'=>'全渠道消息通知','author'=>'006IDC','version'=>'1.1.1',
+        'name'=>'SixNotify','title'=>'全渠道消息通知','author'=>'006IDC','version'=>'1.1.2',
         'description'=>'按事件向内部接收渠道发送通知。卸载清空本插件渠道、规则和发送记录。'
     ];
 
