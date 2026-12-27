@@ -77,7 +77,7 @@
           "source": "overlay",
           "source_path": "public/plugins/addon/six_notify/template/admin/index.html",
           "mode": "0644",
-          "sha256": "5269964262e01e461a99857a9048268e9ee777b142890b6ab809c5fecc429e85"
+          "sha256": "1176744172b1d34611ff1792e1fca1ce073c5d4e15a99196ba13779918f9d727"
         },
         "addon/six_notify/template/admin/js/six_notify.js": {
           "source": "overlay",
@@ -92,7 +92,7 @@
           12,
           27,
           13,
-          14,
+          51,
           0
         ],
         "compression": "store",
